@@ -10,3 +10,9 @@ Example:
 `python uasset_source.py C:\Program Files\Epic Games\BellwrightModkit\Game\Content\Mist\UI\Icons out`
 
 More documentation in the script itself. You will need to install python >= 3.14 and run `pip install pillow numpy`.
+
+## Expose more
+Use members of the game's code in your Blueprint mod that the Modkit normally hides, for example a village's
+production facilities. A searchable list of all members, a small Python script that unlocks the ones you pick in
+your Modkit (the game and your players need nothing), and a guide that also shows how a free chat AI can help you
+find your way. See [expose-more](expose-more/README.md).
