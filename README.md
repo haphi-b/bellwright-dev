@@ -16,3 +16,8 @@ Use members of the game's code in your Blueprint mod that the Modkit normally hi
 production facilities. A searchable list of all members, a small Python script that unlocks the ones you pick in
 your Modkit (the game and your players need nothing), and a guide that also shows how a free chat AI can help you
 find your way. See [expose-more](expose-more/README.md).
+
+## Bird's Eye Base
+A free camera from above to copy into your own Blueprint mod: camera, keys, key bar and the loading of the land are
+done, your mod starts and ends the view. How to get it, a complete example with one key, and all calls, events and
+settings: see [BIRDS-EYE-BASE.md](BIRDS-EYE-BASE.md).

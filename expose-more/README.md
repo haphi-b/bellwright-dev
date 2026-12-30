@@ -5,15 +5,15 @@ thousands of properties and functions that the game uses, but that the Blueprint
 example a village's production facilities, the settlement an NPC belongs to, or the data behind an open game
 screen.
 
-**Download: [expose-more.zip](https://github.com/haphi-b/bellwright-dev/releases/download/expose-more-2026-12-17/expose-more.zip)**
-(release `expose-more-2026-12-17`, made from the public Modkit and game of 2026-12-17; newer ones appear under
+**Download: [expose-more.zip](https://github.com/haphi-b/bellwright-dev/releases/download/expose-more-2026-12-30/expose-more.zip)**
+(release `expose-more-2026-12-30`, made from the public Modkit and game of 2026-12-17; newer ones appear under
 [Releases](https://github.com/haphi-b/bellwright-dev/releases)). Unpacking it gives a folder `expose-more` with this
 README and:
 
 - **members.txt**: every class and struct of the game's code with all its members, and what a Blueprint can do
   with each one. Searchable with Ctrl+F, no AI needed. A guide on top explains how to read it.
-- **expose_members.py**: changes the flags of the members you list in your Modkit's `UnrealEditor-Mist.dll`, so the
-  Blueprint editor accepts them. Your cooked mod then runs in the normal game. **The game itself is never changed,
+- **expose_members.py**: changes the flags of the members you list in your Modkit's DLLs (the game's own code, and
+  since 2026-12-30 also the engine's and its plugins'), so the Blueprint editor accepts them. Your cooked mod then runs in the normal game. **The game itself is never changed,
   and players of your mod need nothing.**
 - **expose_targets.txt**: the list of members to expose. It holds an example (see the end of this page).
 
@@ -80,31 +80,48 @@ Only copy target lines into `expose_targets.txt`. Never run code that a chat wri
 2. Structs: whenever a member you use is a member of a struct (`FMistBar.Member`) or has a struct type
    (`Struct<FMistBar>`), look up that struct's block. If it says `not BlueprintType`, add its
    `struct FMistBar blueprinttype` line too (it does no harm if not needed).
-3. Close the Modkit. Open a terminal (PowerShell or Command Prompt), go to the unpacked folder and check first:
+3. Members of the engine or a plugin go into the same list, with their module in front (see
+   [below](#members-of-the-engine-or-a-plugin)).
+4. Close the Modkit. Open a terminal (PowerShell or Command Prompt), go to the unpacked folder and check first:
 
    ```
    cd "<the folder you unpacked>\expose-more"
    python expose_members.py status
    ```
 
-   Nothing is written. The output is fine when every line ends with `game: same` and the last line is
+   Nothing is written. The output is fine when every member's line ends with `game: same` and the last line is
    `status only: nothing written`.
    - If your Modkit is not in `C:\Program Files\Epic Games\BellwrightModkit`, add
      `--modkit "<your Modkit folder>"` (no backslash right before the closing quote).
    - If your game is not in Steam's default folder, add `--game "<...\BellwrightGame-Win64-Shipping.exe>"`.
      If the game is not found, every line says `game: not checked` and `apply` refuses to write. `--no-game`
      writes anyway, without the check against the game (a member the game lacks then fails silently in the game).
-4. If all lines are fine:
+5. If all lines are fine:
 
    ```
    python expose_members.py apply
    ```
 
-   If it says it cannot write the DLL, close the Modkit and run the terminal as administrator.
-5. Start the Modkit. With "Context Sensitive" on, drag from a pin of the owner's type and search for the member.
+   If it says it cannot write a DLL, close the Modkit and run the terminal as administrator. Either all DLLs of your
+   list are written or none: it checks every line and every file first.
+6. Start the Modkit. With "Context Sensitive" on, drag from a pin of the owner's type and search for the member.
 
-The script keeps the original bytes in `UnrealEditor-Mist.dll.expose_members.json` next to the DLL. Leave that file
-there: `revert` needs it.
+The script keeps the original bytes in a file `<the DLL>.expose_members.json` next to each DLL it changes. Leave these
+files there: `revert` needs them.
+
+#### Members of the engine or a plugin
+
+`members.txt` lists the game's own code. For a member of Unreal itself or one of its plugins, write the module in front
+of the class, with a colon:
+
+```
+func Engine:APlayerController.ServerUpdateCamera call
+```
+
+- The module is the middle part of the DLL's name, `UnrealEditor-<Module>.dll`. Epic's C++ API reference names it on
+  each class's page. The script finds the DLL in your Modkit by itself.
+- Without a module the line is for the game's own code, so older lists work as they are.
+- `status` tells whether the member is there and whether the game has it too. Editor-only modules are not in the game.
 
 ### 4. Build and share your mod
 
@@ -116,7 +133,7 @@ there: `revert` needs it.
 
 - Run `status` again after every **game** update: a member the game no longer has fails silently in the game
   (it reads nothing or does nothing).
-- A **Modkit** update or a Verify in the Epic launcher restores the original DLL. Run `apply` again **before you
+- A **Modkit** update or a Verify in the Epic launcher restores the original DLLs. Run `apply` again **before you
   open your mod's project**; don't save its Blueprints in an unpatched Modkit, where the exposed members fail to
   compile.
 
@@ -126,7 +143,7 @@ there: `revert` needs it.
 python expose_members.py revert
 ```
 
-puts the original DLL back. A Verify of the Modkit in the Epic launcher does the same.
+puts the original DLLs back. A Verify of the Modkit in the Epic launcher does the same.
 
 ## Good to know
 
@@ -136,8 +153,8 @@ puts the original DLL back. A Verify of the Modkit in the Epic launcher does the
   Co-op behaviour of exposed members is untested in general.
 - `editor-only` functions cannot be called even when exposed. `exec` functions are console commands.
 - Event dispatchers need no patch: all of the game's are assignable already.
-- Only the game's own code (module Mist) can be patched. Plain C++ members, which are not in `members.txt`, cannot
-  be reached at all.
+- Only members that Unreal knows by reflection (`UPROPERTY`, `UFUNCTION`) can be exposed. Plain C++ members, of the
+  game or of the engine, cannot be reached at all.
 - `members.txt` was made from the public Modkit and checked against the game build named at its top. After an
   update it may be out of date; `expose_members.py status` always checks your own Modkit and game.
 
