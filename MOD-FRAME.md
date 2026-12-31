@@ -92,8 +92,52 @@ Mod Settings has a **Key bindings** screen (I → More → cog → General/Key b
 - **Pick a default key the game doesn't use**, or your action never fires on it (e.g. L opens the Excursion factions,
   F9 is Quick Load). The game's key screen doesn't know mod actions, so only Mod Frame's screen shows such a clash.
 - **Not covered:** gamepad keys and modifier combinations (Ctrl + key).
-- **Co-op:** the logic actor runs on the host only. With your mod installed on host and client, hotkeys bound in the
-  logic actor work for the host only; Mod Frame's screen also shows on the host only. Untested in co-op.
+
+## Co-op and dedicated servers
+
+From version 1.4.0 on, Mod Frame runs on the PC of every player who has it installed. The server or host doesn't need it.
+
+**Most mods with a screen don't need a part on the server either.** But the game starts a **Mist Mod Logic Actor** only on
+the server or host, also when a joining player has the mod. For that player your screen is listed and opens, but whatever
+the logic actor would put into it is missing, and hotkeys handled in it don't work. Installing the mod on the server doesn't
+change that.
+
+### What your mod needs
+
+| Your mod | For players who join |
+|---|---|
+| has a screen that needs no logic actor and only reads what the player's own PC knows | works as it is |
+| has a logic actor, but only shows things the player's own PC knows (their character, the game's screens, map icons, settings) | start the logic on the player's PC yourself (below); nothing on the server |
+| shows world data the player's PC doesn't have | also needs a part on the server that sends it. Example: the contents of storages. The PC gets updates of a storage only while the player uses it, and far away buildings and villagers may not exist there at all |
+| changes the world | the change has to happen on the server: through a request the game already has (as for moving items), or a part of your own there |
+
+### Start your logic for a player who joins
+
+1. Create a Blueprint with the parent class **Actor Component**, e.g. `<YourMod>StartPart`. `Begin Play`: Get Actor Of Class
+   (your logic actor) → Is Valid; only if it is not valid: Spawn Actor from Class (your logic actor).
+2. Create a Blueprint with the parent class **Mist Mod Actor Spawn Handler**, e.g. `<YourMod>Start`. In its Class Defaults
+   set `Actor Class` to **Player Controller**. The game finds it by itself and calls it on every machine that has your mod.
+3. In it, override the event **Handle Post Actor Components Registered**: Is Server (connect `In Actor` to its `World Context
+   Object`) → Branch → **False**: Add Component by Class on `In Actor` (your component from step 1).
+4. If your mod only shows things, end your logic actor's `Begin Play` early where Is Dedicated Server is true: nobody sits
+   in front of a screen there.
+
+Why this way:
+
+- The handler can't spawn an actor itself, because it has no world. The component on the player controller has one.
+- Is Server is true in single player, for the host and in the main menu. In a loaded world the game starts the logic itself
+  there, so without the check a host would get it twice.
+
+### Also check
+
+- **`enforceSameMods`** in your mod's `modinfo.json`: use `WarningOnly` if only the player needs your mod. Player and server
+  get a message about the difference and the player joins. With `Enforce`, a player with your mod is refused by a server
+  without it, and the other way round.
+- **Saving:** a player's own settings go into a file on their PC (Save Game to Slot). What a joining player's PC writes into
+  the world's data doesn't reach the server's save.
+
+Mod Frame itself and [Search in Storage](https://steamcommunity.com/sharedfiles/filedetails/?id=3823430261) start this way, with nothing on the server.
+[Item Pinner](https://steamcommunity.com/sharedfiles/filedetails/?id=3840553812) needs a part on the server, because it counts what is in the storages.
 
 ## Styling
 ### Headings
