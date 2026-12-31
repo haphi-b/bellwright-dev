@@ -96,18 +96,48 @@ Mod Settings has a **Key bindings** screen (I → More → cog → General/Key b
 ## Co-op and dedicated servers
 
 From version 1.4.0 on, Mod Frame runs on the PC of every player who has it installed. The server or host doesn't need it.
-Your mod must work there too: the game starts a **Mist Mod Logic Actor** only on the server or host, not for a player who joins.
 
-For a player who joins, with Mod Frame and your mod installed:
+**Most mods with a screen don't need a part on the server either.** But the game starts a **Mist Mod Logic Actor** only on
+the server or host, also when a joining player has the mod. For that player your screen is listed and opens, but whatever
+the logic actor would put into it is missing, and hotkeys handled in it don't work. Installing the mod on the server doesn't
+change that.
 
-- Your screen is listed and opens, but everything your logic actor would put into it is missing.
-- Hotkeys handled in your logic actor don't work.
-- A screen works if it needs no logic actor and only reads what that player's own PC knows. The contents of storages,
-  for example, are only up to date on the server or host.
+### What your mod needs
 
-To run your own code for players who join, add a Blueprint with the parent class **Mist Mod Actor Spawn Handler** and set
-its `Actor Class` to the player controller. The game calls it on every machine that has your mod
-installed, on the server or host as well and in the main menu too, so check there where your code should run.
+| Your mod | For players who join |
+|---|---|
+| has a screen that needs no logic actor and only reads what the player's own PC knows | works as it is |
+| has a logic actor, but only shows things the player's own PC knows (their character, the game's screens, map icons, settings) | start the logic on the player's PC yourself (below); nothing on the server |
+| shows world data the player's PC doesn't have | also needs a part on the server that sends it. Example: the contents of storages. The PC gets updates of a storage only while the player uses it, and far away buildings and villagers may not exist there at all |
+| changes the world | the change has to happen on the server: through a request the game already has (as for moving items), or a part of your own there |
+
+### Start your logic for a player who joins
+
+1. Create a Blueprint with the parent class **Actor Component**, e.g. `<YourMod>StartPart`. `Begin Play`: Get Actor Of Class
+   (your logic actor) → Is Valid; only if it is not valid: Spawn Actor from Class (your logic actor).
+2. Create a Blueprint with the parent class **Mist Mod Actor Spawn Handler**, e.g. `<YourMod>Start`. In its Class Defaults
+   set `Actor Class` to **Player Controller**. The game finds it by itself and calls it on every machine that has your mod.
+3. In it, override the event **Handle Post Actor Components Registered**: Is Server (connect `In Actor` to its `World Context
+   Object`) → Branch → **False**: Add Component by Class on `In Actor` (your component from step 1).
+4. If your mod only shows things, end your logic actor's `Begin Play` early where Is Dedicated Server is true: nobody sits
+   in front of a screen there.
+
+Why this way:
+
+- The handler can't spawn an actor itself, because it has no world. The component on the player controller has one.
+- Is Server is true in single player, for the host and in the main menu. In a loaded world the game starts the logic itself
+  there, so without the check a host would get it twice.
+
+### Also check
+
+- **`enforceSameMods`** in your mod's `modinfo.json`: use `WarningOnly` if only the player needs your mod. Player and server
+  get a message about the difference and the player joins. With `Enforce`, a player with your mod is refused by a server
+  without it, and the other way round.
+- **Saving:** a player's own settings go into a file on their PC (Save Game to Slot). What a joining player's PC writes into
+  the world's data doesn't reach the server's save.
+
+Mod Frame itself and [Search in Storage](https://steamcommunity.com/sharedfiles/filedetails/?id=3823430261) start this way, with nothing on the server.
+[Item Pinner](https://steamcommunity.com/sharedfiles/filedetails/?id=3840553812) needs a part on the server, because it counts what is in the storages.
 
 ## Styling
 ### Headings
