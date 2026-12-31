@@ -92,8 +92,22 @@ Mod Settings has a **Key bindings** screen (I → More → cog → General/Key b
 - **Pick a default key the game doesn't use**, or your action never fires on it (e.g. L opens the Excursion factions,
   F9 is Quick Load). The game's key screen doesn't know mod actions, so only Mod Frame's screen shows such a clash.
 - **Not covered:** gamepad keys and modifier combinations (Ctrl + key).
-- **Co-op:** the logic actor runs on the host only. With your mod installed on host and client, hotkeys bound in the
-  logic actor work for the host only; Mod Frame's screen also shows on the host only. Untested in co-op.
+
+## Co-op and dedicated servers
+
+From version 1.4.0 on, Mod Frame runs on the PC of every player who has it installed. The server or host doesn't need it.
+Your mod must work there too: the game starts a **Mist Mod Logic Actor** only on the server or host, not for a player who joins.
+
+For a player who joins, with Mod Frame and your mod installed:
+
+- Your screen is listed and opens, but everything your logic actor would put into it is missing.
+- Hotkeys handled in your logic actor don't work.
+- A screen works if it needs no logic actor and only reads what that player's own PC knows. The contents of storages,
+  for example, are only up to date on the server or host.
+
+To run your own code for players who join, add a Blueprint with the parent class **Mist Mod Actor Spawn Handler** and set
+its `Actor Class` to the player controller. The game calls it on every machine that has your mod
+installed, on the server or host as well and in the main menu too, so check there where your code should run.
 
 ## Styling
 ### Headings
